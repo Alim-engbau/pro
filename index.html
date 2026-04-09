@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <meta name="description" content="PointFlow — веб-приложение для учёта точек, калькуляторов и работы менеджеров." />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="robots" content="index,follow" />
+
+  <title>PointFlow — учёт точек и калькуляторов</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    :root{
+      --bg1:#08101d; --bg2:#0f172a; --card:rgba(255,255,255,.08); --card2:rgba(255,255,255,.06);
+      --border:rgba(255,255,255,.12); --text:#f8fafc; --muted:#aab4c7;
+      --green:#22c55e; --green2:#16a34a; --blue:#3b82f6; --blue2:#06b6d4;
+      --red:#ef4444; --red2:#dc2626; --orange:#f59e0b; --orange2:#ea580c;
+      --violet:#8b5cf6; --shadow:0 18px 48px rgba(0,0,0,.30); --radius:22px;
+      --yellow:#facc15; --yellow2:#ca8a04;
+    }
+    body{
+      margin:0; font-family:Arial,sans-serif; color:var(--text); min-height:100vh; padding:16px;
+      background:
+        radial-gradient(circle at top left, rgba(59,130,246,.20), transparent 30%),
+        radial-gradient(circle at top right, rgba(139,92,246,.16), transparent 30%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+    }
+    .hidden{display:none!important}
+    .app{max-width:1500px;margin:0 auto}
+    .glass{background:var(--card); border:1px solid var(--border); backdrop-filter:blur(16px); box-shadow:var(--shadow)}
+    .screen{min-height:calc(100vh - 32px); display:flex; align-items:center; justify-content:center}
+    .auth{width:100%; max-width:560px; padding:24px; border-radius:30px}
+    .brand{display:flex; gap:14px; align-items:center; margin-bottom:18px}
+    .logo{width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,var(--blue),var(--violet));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900}
+    h1,h2,h3{margin:0}
+    .muted{color:var(--muted)}
+    .hero,.banner{
+      padding:16px; border-radius:20px; margin:16px 0;
+      background:linear-gradient(135deg, rgba(59,130,246,.16), rgba(139,92,246,.14));
+      border:1px solid rgba(255,255,255,.1)
+    }
+    .field{margin-bottom:14px}
+    .field label{display:block; margin-bottom:8px; font-size:14px; font-weight:800; color:#dbe7ff}
+    input, select{
+      width:100%; height:52px; border-radius:14px; border:1px solid rgba(255,255,255,.14);
+      background:rgba(9,17,31,.8); color:#fff; font-size:16px; font-weight:700; padding:0 14px; outline:none;
+    }
+    .btn{
+      min-height:50px; border:none; border-radius:14px; color:#fff; font-size:14px; font-weight:900;
+      padding:12px 14px; cursor:pointer;
+    }
+    .btn.full{width:100%}
+    .green{background:linear-gradient(135deg,var(--green),var(--green2))}
+    .blue{background:linear-gradient(135deg,var(--blue),var(--blue2))}
+    .red{background:linear-gradient(135deg,var(--red),var(--red2))}
+    .orange{background:linear-gradient(135deg,var(--orange),var(--orange2))}
+    .yellow{background:linear-gradient(135deg,var(--yellow),var(--yellow2)); color:#111827}
+    .dark{background:linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.05)); border:1px solid rgba(255,255,255,.12)}
+    .topbar{padding:18px; border-radius:26px; margin-bottom:18px}
+    .topbar-row{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
+    .pill{padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:13px;font-weight:800}
+    .layout{display:grid;grid-template-columns:320px 1fr; gap:18px; align-items:start}
+    .sidebar,.card{padding:18px;border-radius:var(--radius)}
+    .sidebar{position:sticky; top:16px}
+    .menu{display:grid;gap:10px}
+    .menu button{
+      width:100%; text-align:left; border:none; border-radius:14px; color:#fff; cursor:pointer; padding:14px;
+      font-size:15px; font-weight:900; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.1)
+    }
+    .menu button.active{background:linear-gradient(135deg,var(--green),#14b8a6)}
+    .point-list,.calc-list,.archive-list,.manager-list,.log-list,.report-list,.trash-list{display:grid;gap:10px}
+    .row2{display:grid;grid-template-columns:1fr auto; gap:8px; align-items:center}
+    .smallx{width:42px;height:42px;border:none;border-radius:12px;color:#fff;font-size:18px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#b91c1c,#ef4444)}
+    .main-grid{display:grid;grid-template-columns:1.2fr .8fr; gap:18px}
+    .mini-grid{display:grid;grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px}
+    .mini{padding:14px;border-radius:18px;background:var(--card2); border:1px solid rgba(255,255,255,.08)}
+    .mini .label{font-size:12px;color:#cbd5e1;font-weight:700;margin-bottom:8px}
+    .mini .value{font-size:22px;font-weight:900}
+    .list-btn{
+      width:100%; text-align:left; border:none; border-radius:14px; color:#fff; cursor:pointer; padding:14px;
+      font-size:14px; font-weight:900; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.1)
+    }
+    .list-btn.active{background:linear-gradient(135deg,var(--blue),var(--blue2))}
+    .list-btn.frozen{opacity:.6; background:rgba(239,68,68,.10); border-color:rgba(239,68,68,.35)}
+    .sub{padding:14px;border-radius:18px;background:var(--card2); border:1px solid rgba(255,255,255,.08); margin-bottom:14px}
+    .money-wrap{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center}
+    .sign{height:56px;border:none;border-radius:14px;color:#fff;font-size:28px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,var(--blue),var(--blue2))}
+    .money-box{position:relative}
+    .money-box span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#94a3b8;font-weight:800}
+    .money{padding-left:38px;font-size:22px;font-weight:900}
+    .btn-row2,.btn-row3,.quick-row{display:grid;gap:12px}
+    .btn-row2{grid-template-columns:1fr 1fr}
+    .btn-row3{grid-template-columns:1fr 1fr 1fr}
+    .quick-row{grid-template-columns:repeat(4,1fr); margin:12px 0 14px}
+    .archive-item,.log-item,.report-item,.trash-item{padding:12px;border-radius:16px;background:var(--card2); border:1px solid rgba(255,255,255,.08)}
+    .topline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+    .sum{font-size:22px;font-weight:900}
+    .plus{color:#86efac}.minus{color:#fda4af}
+    .notice{font-size:13px;color:#cbd5e1;line-height:1.45}
+    .checkbox-list{display:grid;gap:10px;margin-top:12px}
+    .checkbox-item{display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:var(--card2); border:1px solid rgba(255,255,255,.08)}
+    .checkbox-item input{width:18px;height:18px}
+    .section-title{font-size:18px;font-weight:900;margin-bottom:12px}
+    .danger-note{
+      margin-top:12px; padding:12px; border-radius:14px;
+      background:rgba(239,68,68,.10); border:1px solid rgba(239,68,68,.25); color:#fecaca;
+      font-size:13px; line-height:1.45;
+    }
+    
+    .empty-state{
+      padding:14px;border-radius:16px;background:rgba(239,68,68,.10);
+      border:1px solid rgba(239,68,68,.28); color:#fecaca; font-size:13px; line-height:1.45; margin-top:10px;
+    }
+
+
+    .modal-overlay{position:fixed;inset:0;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:1000}
+    .modal-box{width:100%;max-width:620px;padding:22px;border-radius:28px;background:linear-gradient(180deg, rgba(15,23,42,.96), rgba(8,16,29,.96));border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+    .modal-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:14px}
+    .modal-close{width:42px;height:42px;border:none;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;font-size:22px;font-weight:900;cursor:pointer}
+    .pro-list{display:grid;gap:10px;margin:14px 0}
+    .pro-item{padding:12px 14px;border-radius:16px;background:var(--card2);border:1px solid rgba(255,255,255,.08)}
+
+    @media (max-width:1100px){ .layout,.main-grid{grid-template-columns:1fr} .sidebar{position:static} }
+    @media (max-width:760px){ .mini-grid,.btn-row2,.btn-row3,.quick-row{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div id="authScreen" class="screen">
+    <div class="auth glass">
+      <div class="brand">
+        <div class="logo">P</div>
+        <div>
+          <h1>PointFlow</h1>
+          <div class="muted">Веб-приложение для учёта точек и работы менеджеров</div>
+        </div>
+      </div>
+
+      <div class="hero">
+        <h3>Что добавлено</h3>
+        <div class="notice" style="margin-top:8px">
+          Быстрые суммы, автофокус, Enter для сохранения, корзина вместо мгновенного удаления, отчёт по менеджерам и более сильные подсказки для Pro.
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Вход как</label>
+        <select id="loginRole">
+          <option value="owner">Владелец</option>
+          <option value="manager">Менеджер</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Имя</label>
+        <input id="loginName" type="text" placeholder="Например: Alim">
+      </div>
+
+      <div class="field" id="managerSelectWrap" style="display:none">
+        <label>Выбери менеджера</label>
+        <select id="managerSelect"></select>
+        <div id="managerEmptyState" class="empty-state hidden">
+          Менеджеров пока нет. Сначала зайди как владелец, открой нужную точку и добавь менеджера в блоке «Менеджеры точки».
+        </div>
+      </div>
+
+      <div class="field" id="passwordWrap" style="display:none">
+        <label>Пароль менеджера</label>
+        <input id="loginPassword" type="password" placeholder="Введите пароль">
+        <div class="notice" id="managerLoginHint" style="margin-top:8px; display:none"></div>
+      </div>
+
+      <label class="checkbox-item" style="margin:12px 0 16px">
+        <input id="rememberLogin" type="checkbox" checked>
+        <span>Запомнить вход на этом устройстве</span>
+      </label>
+
+      <button class="btn full blue" onclick="loginDemo()">Войти</button>
+    </div>
+  </div>
+
+  <div id="appScreen" class="hidden">
+    <div class="topbar glass">
+      <div class="topbar-row">
+        <div>
+          <h1>PointFlow</h1>
+          <div class="muted" id="welcomeText">—</div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <div class="pill" id="planPill">Тариф: Free</div>
+          <div class="pill" id="freezePill">Активные точки: —</div>
+          <button class="btn dark" onclick="logoutDemo()">Выйти</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar glass">
+        <div class="section-title">Разделы</div>
+        <div class="menu" id="menuOwner">
+          <button class="active" onclick="showPage('dashboard', this)">Калькуляторы</button>
+          <button onclick="showPage('branches', this)">Филиалы</button>
+          <button id="reportsMenuBtn" onclick="showPage('reports', this)">Отчёты</button>
+          <button id="logsMenuBtn" onclick="showPage('logs', this)">Журнал действий</button>
+          <button onclick="showPage('subscription', this)">Подписка</button>
+        </div>
+        <div class="menu hidden" id="menuManager">
+          <button class="active" onclick="showPage('dashboard', this)">Моя точка</button><button onclick="showPage('manager_help', this)">Что мне доступно</button>
+        </div>
+      </aside>
+
+      <main id="content"></main>
+    </div>
+  </div>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+const KEY = "pointflow_demo_v2_upgrade";
+const SESSION_KEY = "pointflow_demo_v2_session";
+const DEFAULT_MANAGER_PASSWORD = "1234";
+
+const DEFAULT_STATE = {
+  plan: "free",
+  owner: { name: "Владелец" },
+  limits: { freePoints: 1, freeManagersPerPoint: 1, freeCalcsPerPoint: 1 },
+  points: [
+    {
+      id: id(), name: "Прихан", activeOnFree: true,
+      managers: [{id:id(), name:"Айбек", password: DEFAULT_MANAGER_PASSWORD, calcId: null, activeOnFree: true}],
+      calculators: [
+        {id:id(), name:"ФНР", entries:[], activeOnFree:true},
+        {id:id(), name:"Касса", entries:[], activeOnFree:false}
+      ]
+    }
+  ],
+  logs: []
+};
+
+let state = loadState();
+let session = loadSession();
+let currentPage = "dashboard";
+let selectedPointId = null;
+let selectedCalcId = null;
+let signs = {};
+let trashOpen = false;
+let currentModal = null;
+
+function id(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
+function clone(obj){ return JSON.parse(JSON.stringify(obj)); }
+
+function normalizeState(data){
+  const s = clone(data || DEFAULT_STATE);
+  if(!s.owner) s.owner = { name: "Владелец" };
+  if(!s.limits) s.limits = { freePoints: 1, freeManagersPerPoint: 1, freeCalcsPerPoint: 1 };
+  if(!Array.isArray(s.points)) s.points = [];
+  if(!Array.isArray(s.logs)) s.logs = [];
+
+  s.points = s.points.map((point, pointIndex) => {
+    const calculators = Array.isArray(point.calculators) ? point.calculators.map((calc, calcIndex) => ({
+      id: calc.id || id(),
+      name: calc.name || "Калькулятор",
+      entries: Array.isArray(calc.entries) ? calc.entries : [],
+      activeOnFree: calc.activeOnFree !== false && calcIndex < (s.limits.freeCalcsPerPoint || 1)
+    })) : [];
+    return {
+      id: point.id || id(),
+      name: point.name || "Точка",
+      activeOnFree: point.activeOnFree !== false && pointIndex < (s.limits.freePoints || 1),
+      managers: Array.isArray(point.managers) ? point.managers.map((manager, managerIndex) => ({
+        id: manager.id || id(),
+        name: manager.name || "Менеджер",
+        password: String(manager.password || DEFAULT_MANAGER_PASSWORD),
+        calcId: manager.calcId || calculators[0]?.id || null,
+        activeOnFree: manager.activeOnFree !== false && managerIndex < (s.limits.freeManagersPerPoint || 1)
+      })) : [],
+      calculators
+    };
+  });
+  return s;
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) return normalizeState(JSON.parse(raw));
+  }catch(e){}
+  const s = normalizeState(DEFAULT_STATE);
+  saveState(s);
+  return s;
+}
+function saveState(custom){ localStorage.setItem(KEY, JSON.stringify(normalizeState(custom || state))); }
+function loadSession(){
+  try{
+    const raw = localStorage.getItem(SESSION_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { role: null, name: "", managerId: null, pointId: null };
+}
+function saveSession(){
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+}
+function clearSession(){
+  localStorage.removeItem(SESSION_KEY);
+}
+function escapeHtml(v){
+  return String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+function fmtMoney(v){
+  return Number(v || 0).toLocaleString("ru-RU",{minimumFractionDigits:0, maximumFractionDigits:2}) + " ₸";
+}
+function fmtDT(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString("ru-RU") + " " + d.toLocaleTimeString("ru-RU");
+}
+function normalizeNumberString(value){
+  const clean = String(value || "").replace(",", ".").replace(/[^\d.]/g, "");
+  const parts = clean.split(".");
+  return parts.length <= 1 ? clean : parts[0] + "." + parts.slice(1).join("");
+}
+function actorName(){ return session.role === "owner" ? state.owner.name : session.name; }
+function logAction(action){
+  state.logs.unshift({
+    id: id(),
+    timestamp: Date.now(),
+    role: session.role,
+    actorName: actorName(),
+    pointId: session.role === "manager" ? session.pointId : (selectedPointId || null),
+    action
+  });
+  saveState();
+}
+function isOwner(){ return session.role === "owner"; }
+function activePointsForCurrentPlan(){
+  if(state.plan === "pro") return state.points;
+  return state.points.filter(p => p.activeOnFree).slice(0, state.limits.freePoints);
+}
+function pointAccessible(point){
+  if(state.plan === "pro") return true;
+  return !!point?.activeOnFree;
+}
+function calcAccessible(calc){
+  if(state.plan === "pro") return true;
+  return !!calc?.activeOnFree;
+}
+function managerAccessible(manager){
+  if(state.plan === "pro") return true;
+  return !!manager?.activeOnFree;
+}
+function syncPlanAccess(){
+  state.points.forEach((point, pointIndex) => {
+    point.activeOnFree = pointIndex < state.limits.freePoints;
+    (point.calculators || []).forEach((calc, calcIndex) => {
+      calc.activeOnFree = calcIndex < state.limits.freeCalcsPerPoint;
+    });
+    (point.managers || []).forEach((manager, managerIndex) => {
+      manager.activeOnFree = managerIndex < state.limits.freeManagersPerPoint;
+      if(manager.calcId){
+        const assignedCalc = point.calculators.find(c => c.id === manager.calcId);
+        if(!assignedCalc) manager.calcId = point.calculators[0]?.id || null;
+      } else {
+        manager.calcId = point.calculators[0]?.id || null;
+      }
+    });
+  });
+}
+function managerCanUse(manager, point){
+  if(!manager || !point) return false;
+  if(!pointAccessible(point) || !managerAccessible(manager)) return false;
+  const assignedCalc = (point.calculators || []).find(c => c.id === manager.calcId) || point.calculators[0];
+  return !!assignedCalc && calcAccessible(assignedCalc);
+}
+function getAssignedCalc(point, managerId){
+  const manager = (point?.managers || []).find(m => m.id === managerId);
+  if(!manager) return null;
+  return (point.calculators || []).find(c => c.id === manager.calcId) || point.calculators[0] || null;
+}
+function getSelectedPoint(){
+  const arr = isOwner() ? activePointsForCurrentPlan() : state.points.filter(p => p.id === session.pointId);
+  let found = arr.find(p => p.id === selectedPointId);
+  if(!found) found = arr[0] || null;
+  selectedPointId = found?.id || null;
+  return found;
+}
+function getSelectedCalc(){
+  const p = getSelectedPoint();
+  if(!p) return null;
+  if(!isOwner()){
+    const assigned = getAssignedCalc(p, session.managerId);
+    selectedCalcId = assigned?.id || null;
+    return assigned || null;
+  }
+  let found = p.calculators.find(c => c.id === selectedCalcId && calcAccessible(c));
+  if(!found) found = p.calculators.find(c => calcAccessible(c)) || null;
+  selectedCalcId = found?.id || null;
+  return found;
+}
+function activeEntries(calc){
+  return (calc.entries || []).filter(e => !e.deleted);
+}
+function trashEntries(calc){
+  return (calc.entries || []).filter(e => e.deleted);
+}
+function pointTotal(point){
+  return (point.calculators || []).reduce((sum, calc) =>
+    sum + activeEntries(calc).reduce((a, e) => a + Number(e.amount || 0), 0), 0);
+}
+function calcTotal(calc){
+  return activeEntries(calc).reduce((sum, e) => sum + Number(e.amount || 0), 0);
+}
+function showPage(page, btn){
+  currentPage = page;
+  document.querySelectorAll(".menu button").forEach(b => b.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+  render();
+}
+function getManagerRecord(managerId){
+  for(const point of state.points){
+    const manager = (point.managers || []).find(m => m.id === managerId);
+    if(manager) return { point, manager };
+  }
+  return null;
+}
+function updateManagerLoginHint(){
+  const hint = document.getElementById("managerLoginHint");
+  const sel = document.getElementById("managerSelect");
+  if(!hint || !sel || !sel.value || sel.disabled){
+    if(hint) hint.style.display = "none";
+    return;
+  }
+  const found = getManagerRecord(sel.value);
+  if(!found){
+    hint.style.display = "none";
+    return;
+  }
+  hint.style.display = "block";
+  hint.textContent = `Точка: ${found.point.name}. Демо-пароль по умолчанию: ${found.manager.password || DEFAULT_MANAGER_PASSWORD}`;
+}
+function populateManagerSelect(){
+  const select = document.getElementById("managerSelect");
+  const emptyState = document.getElementById("managerEmptyState");
+  if(!select) return;
+  const prev = select.value;
+  const list = [];
+  state.points.forEach(p => {
+    if(!pointAccessible(p)) return;
+    (p.managers || []).forEach(m => { if(managerCanUse(m,p)) list.push({pointId:p.id, managerId:m.id, label:`${m.name} — ${p.name}`}); });
+  });
+
+  if(list.length){
+    select.innerHTML = list.map(item => `<option value="${item.managerId}" data-point="${item.pointId}">${escapeHtml(item.label)}</option>`).join("");
+    if(list.some(item => item.managerId === prev)) select.value = prev;
+    select.disabled = false;
+    if(emptyState) emptyState.classList.add("hidden");
+  } else {
+    select.innerHTML = `<option value="">Нет менеджеров</option>`;
+    select.disabled = true;
+    if(emptyState) emptyState.classList.remove("hidden");
+  }
+  updateManagerLoginHint();
+}
+
+function loginDemo(){
+  const role = document.getElementById("loginRole").value;
+  const name = document.getElementById("loginName").value.trim() || (role === "owner" ? "Владелец" : "Менеджер");
+  const remember = document.getElementById("rememberLogin")?.checked;
+  if(role === "owner"){
+    session = { role:"owner", name, managerId:null, pointId:null };
+    state.owner.name = name;
+    saveState();
+  } else {
+    const sel = document.getElementById("managerSelect");
+    const password = document.getElementById("loginPassword").value.trim();
+    if(!sel.value || sel.disabled){
+      alert("Нет активных менеджеров. На бесплатной версии замороженные филиалы, менеджеры и калькуляторы недоступны.");
+      return;
+    }
+    const option = sel.options[sel.selectedIndex];
+    const pointId = option.getAttribute("data-point");
+    const point = state.points.find(p => p.id === pointId);
+    const manager = (point?.managers || []).find(m => m.id === sel.value);
+    if(!manager || !point || !managerCanUse(manager, point)){
+      alert("Этот аккаунт менеджера сейчас заморожен. Включи подписку, чтобы снова открыть доступ.");
+      return;
+    }
+    if(!password) return alert("Введи пароль менеджера.");
+    if(String(manager.password || DEFAULT_MANAGER_PASSWORD) !== password) return alert("Неверный пароль менеджера.");
+    session = { role:"manager", name: manager.name, managerId: manager.id, pointId: point.id };
+  }
+  if(remember) saveSession(); else clearSession();
+  currentPage = "dashboard";
+  document.getElementById("authScreen").classList.add("hidden");
+  document.getElementById("appScreen").classList.remove("hidden");
+  render();
+}
+function logoutDemo(){
+  session = { role:null, name:"", managerId:null, pointId:null };
+  clearSession();
+  const pwd = document.getElementById("loginPassword");
+  if(pwd) pwd.value = "";
+  document.getElementById("authScreen").classList.remove("hidden");
+  document.getElementById("appScreen").classList.add("hidden");
+}
+function updateLoginRoleUI(){
+  const show = document.getElementById("loginRole").value === "manager";
+  document.getElementById("managerSelectWrap").style.display = show ? "" : "none";
+  document.getElementById("passwordWrap").style.display = show ? "" : "none";
+  populateManagerSelect();
+  const nameInput = document.getElementById("loginName");
+  const passwordInput = document.getElementById("loginPassword");
+  if(show && nameInput) nameInput.placeholder = "Можешь оставить пустым — имя возьмётся из менеджера";
+  if(!show && nameInput) nameInput.placeholder = "Например: Alim";
+  if(passwordInput && !show) passwordInput.value = "";
+}
+document.getElementById("loginRole").addEventListener("change", updateLoginRoleUI);
+document.getElementById("managerSelect").addEventListener("change", updateManagerLoginHint);
+document.getElementById("loginPassword").addEventListener("keydown", e => { if(e.key === "Enter") loginDemo(); });
+document.getElementById("loginName").addEventListener("keydown", e => { if(e.key === "Enter") loginDemo(); });
+
+function renderTop(){
+  document.getElementById("welcomeText").textContent = isOwner()
+    ? `Владелец: ${state.owner.name}`
+    : `Менеджер: ${session.name}`;
+  document.getElementById("planPill").textContent = `Тариф: ${state.plan.toUpperCase()}`;
+  const active = activePointsForCurrentPlan().length;
+  document.getElementById("freezePill").textContent = state.plan === "pro"
+    ? `Филиалов: ${state.points.length}`
+    : `Активные филиалы: ${active}/${state.points.length}`;
+  document.getElementById("menuOwner").classList.toggle("hidden", !isOwner());
+  document.getElementById("menuManager").classList.toggle("hidden", isOwner());
+  const reportsBtn = document.getElementById("reportsMenuBtn");
+  const logsBtn = document.getElementById("logsMenuBtn");
+  if(reportsBtn) reportsBtn.classList.toggle("hidden", state.plan !== "pro");
+  if(logsBtn) logsBtn.classList.toggle("hidden", state.plan !== "pro");
+}
+
+function renderDashboard(){
+  const points = isOwner() ? state.points : state.points.filter(p => p.id === session.pointId);
+  const selectedPoint = getSelectedPoint();
+  const selectedCalc = getSelectedCalc();
+
+  const pointListHtml = points.length ? points.map(point => {
+    const frozen = !pointAccessible(point);
+    return `
+      <div class="row2">
+        <button class="list-btn ${point.id === selectedPointId ? "active" : ""} ${frozen ? "frozen" : ""}" onclick="${frozen ? '' : `selectPoint('${point.id}')`}">
+          ${escapeHtml(point.name)} ${frozen ? '· заморожен' : ''}
+        </button>
+        ${isOwner() ? `<button class="smallx" onclick="deletePoint('${point.id}')">×</button>` : ""}
+      </div>`;
+  }).join("") : `<div class="muted">Филиалов пока нет.</div>`;
+
+  const leftPanel = `
+    <div class="card glass">
+      <div class="section-title">${isOwner() ? "Филиалы" : "Мой филиал"}</div>
+      ${isOwner() ? `
+        <button class="btn full green" onclick="openBranchModal()">Добавить филиал</button>
+        <div class="notice" style="margin:10px 0 14px">На Free создание филиалов, калькуляторов и менеджеров отключено. Всё лишнее после окончания подписки замораживается.</div>
+      ` : ``}
+      <div class="point-list">${pointListHtml}</div>
+    </div>`;
+
+  const managerTop = !isOwner() ? `
+    <div class="banner">
+      <h3>Режим менеджера</h3>
+      <div class="notice" style="margin-top:8px">Ты работаешь только со своим филиалом и только с назначенным калькулятором.</div>
+    </div><div style="height:18px"></div>` : "";
+
+  const accessibleCalcs = selectedPoint ? selectedPoint.calculators.filter(c => calcAccessible(c)) : [];
+  const rightPanel = selectedPoint ? `
+    <div class="main-grid">
+      <div>
+        ${managerTop}
+        ${selectedCalc ? renderCalcPanel(selectedPoint, selectedCalc) : `<div class="card glass"><div class="banner"><h3>Нет доступного калькулятора</h3><div class="notice" style="margin-top:8px">${isOwner() ? 'Подключи подписку или измени активный калькулятор.' : 'Твой калькулятор заморожен до подключения подписки.'}</div></div></div>`}
+      </div>
+      <div>
+        <div class="card glass">
+          <div class="section-title">Калькуляторы</div>
+          <div class="sub"><div class="notice">${isOwner() ? 'Добавление нового калькулятора теперь открывается через окно.' : 'Менеджер видит только назначенный калькулятор.'}</div></div>
+          ${isOwner() ? `<button class="btn full blue" onclick="openCalcModal()">Добавить калькулятор</button>` : ``}
+          <div style="height:12px"></div>
+          <div class="calc-list">
+            ${selectedPoint.calculators.length ? selectedPoint.calculators.map(calc => {
+              const frozen = !calcAccessible(calc);
+              const managerAssigned = (selectedPoint.managers || []).filter(m => m.calcId === calc.id).map(m => m.name).join(', ');
+              return `<div class="row2">
+                <button class="list-btn ${calc.id === selectedCalcId ? "active" : ""} ${frozen ? "frozen" : ""}" onclick="${(!isOwner() || frozen) ? '' : `selectCalc('${calc.id}')`}">${escapeHtml(calc.name)} ${frozen ? '· заморожен' : ''}${managerAssigned ? ` · ${escapeHtml(managerAssigned)}` : ''}</button>
+                ${isOwner() ? `<button class="smallx" onclick="deleteCalculator('${calc.id}')">×</button>` : ``}
+              </div>`;
+            }).join('') : `<div class="muted">Калькуляторов пока нет.</div>`}
+          </div>
+        </div>
+        <div class="card glass" style="margin-top:18px">
+          <div class="section-title">${isOwner() ? "Менеджеры филиала" : "Информация по филиалу"}</div>
+          ${isOwner() ? `
+            <button class="btn full orange" onclick="openManagerModal()">Добавить менеджера</button>
+            <div class="notice" style="margin:10px 0 14px">Каждого менеджера можно привязать к конкретному калькулятору.</div>` : `
+            <div class="mini-grid" style="margin-bottom:14px">
+              <div class="mini"><div class="label">Филиал</div><div class="value">${escapeHtml(selectedPoint.name)}</div></div>
+              <div class="mini"><div class="label">Калькуляторов</div><div class="value">${accessibleCalcs.length}</div></div>
+              <div class="mini"><div class="label">Мой калькулятор</div><div class="value">${escapeHtml(selectedCalc?.name || '—')}</div></div>
+            </div>`}
+          <div class="manager-list">
+            ${selectedPoint.managers.length ? selectedPoint.managers.map(m => {
+              const assigned = selectedPoint.calculators.find(c => c.id === m.calcId);
+              const frozen = !managerCanUse(m, selectedPoint);
+              return `<div class="row2">
+                <div class="archive-item">${escapeHtml(m.name)}${assigned ? `<div class="notice" style="margin-top:6px">Калькулятор: ${escapeHtml(assigned.name)}</div>` : ''}${isOwner() ? `<div class="notice" style="margin-top:6px">Пароль: ${escapeHtml(m.password || DEFAULT_MANAGER_PASSWORD)}</div>` : ''}${frozen ? `<div class="notice" style="margin-top:6px;color:#fecaca">Аккаунт заморожен</div>` : ''}</div>
+                ${isOwner() ? `<button class="smallx" onclick="deleteManager('${m.id}')">×</button>` : ``}
+              </div>`;
+            }).join('') : `<div class="muted">Менеджеров пока нет.</div>`}
+          </div>
+        </div>
+      </div>
+    </div>` : `<div class="card glass"><div class="banner"><h3>${isOwner() ? "Добавь первый филиал" : "Филиал недоступен"}</h3><div class="notice" style="margin-top:8px">${isOwner() ? "После этого сможешь подключать калькуляторы и менеджеров." : "Вероятно филиал или калькулятор заморожен до подключения подписки."}</div></div></div>`;
+
+  document.getElementById("content").innerHTML = `${leftPanel}<div>${rightPanel}</div>`;
+  bindMoneyInputs();
+  bindFastInputs();
+  focusMoneyInput();
+}
+
+function getTodayStats(calc){
+  const today = new Date();
+  return activeEntries(calc).filter(e => {
+    const d = new Date(e.timestamp);
+    return d.getFullYear() === today.getFullYear() &&
+           d.getMonth() === today.getMonth() &&
+           d.getDate() === today.getDate();
+  }).reduce((sum, e) => sum + Number(e.amount || 0), 0);
+}
+function getYesterdayStats(calc){
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  return activeEntries(calc).filter(e => {
+    const d = new Date(e.timestamp);
+    return d.getFullYear() === y.getFullYear() &&
+           d.getMonth() === y.getMonth() &&
+           d.getDate() === y.getDate();
+  }).reduce((sum, e) => sum + Number(e.amount || 0), 0);
+}
+
+function renderCalcPanel(point, calc){
+  const total = calcTotal(calc);
+  const entries = activeEntries(calc);
+  const trash = trashEntries(calc);
+  const last = entries[0] ? fmtDT(entries[0].timestamp) : "—";
+  const pointSum = pointTotal(point);
+  const todaySum = getTodayStats(calc);
+  const yesterdaySum = getYesterdayStats(calc);
+  return `
+    <div class="card glass">
+      <div class="mini-grid">
+        <div class="mini"><div class="label">Точка</div><div class="value">${escapeHtml(point.name)}</div></div>
+        <div class="mini"><div class="label">Калькулятор</div><div class="value">${escapeHtml(calc.name)}</div></div>
+        <div class="mini"><div class="label">Операций</div><div class="value">${entries.length}</div></div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini"><div class="label">Итог калькулятора</div><div class="value">${fmtMoney(total)}</div></div>
+        <div class="mini"><div class="label">Итог точки</div><div class="value">${fmtMoney(pointSum)}</div></div>
+        <div class="mini"><div class="label">Последняя запись</div><div class="value" style="font-size:14px">${escapeHtml(last)}</div></div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini"><div class="label">Сегодня</div><div class="value">${fmtMoney(todaySum)}</div></div>
+        <div class="mini"><div class="label">Вчера</div><div class="value">${fmtMoney(yesterdaySum)}</div></div>
+        <div class="mini"><div class="label">Разница</div><div class="value">${fmtMoney(todaySum - yesterdaySum)}</div></div>
+      </div>
+
+      <div class="field">
+        <label>Сумма</label>
+        <div class="money-wrap">
+          <button class="sign" id="signBtn" onclick="toggleSign()">${(signs[calc.id] || 1) === 1 ? "+" : "−"}</button>
+          <div class="money-box">
+            <span>₸</span>
+            <input id="moneyInput" class="money" type="text" inputmode="decimal" placeholder="Введите сумму">
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-row">
+        <button class="btn blue" onclick="setQuick(5000)">+5 000</button>
+        <button class="btn blue" onclick="setQuick(10000)">+10 000</button>
+        <button class="btn blue" onclick="setQuick(20000)">+20 000</button>
+        <button class="btn dark" onclick="clearEntryInputs()">Сбросить</button>
+      </div>
+
+      <div class="field">
+        <label>Комментарий</label>
+        <input id="commentInput" type="text" placeholder="Например: касса, расход, возврат">
+      </div>
+
+      <div class="btn-row3">
+        <button class="btn green" onclick="addEntry()">Сохранить</button>
+        <button class="btn yellow" onclick="toggleTrash()">${trashOpen ? "Скрыть корзину" : "Открыть корзину"} (${trash.length})</button>
+        <button class="btn red" onclick="clearArchive()">Очистить архив</button>
+      </div>
+
+      <div class="danger-note">
+        Удаление теперь не окончательное: запись уходит в корзину и может быть восстановлена.
+      </div>
+
+      ${trashOpen ? `
+        <div style="height:18px"></div>
+        <div class="section-title">Корзина</div>
+        <div class="trash-list">
+          ${trash.length ? trash.map(entry => `
+            <div class="trash-item">
+              <div class="topline">
+                <div class="muted">${fmtDT(entry.timestamp)}</div>
+                <div class="muted">${escapeHtml(entry.byName || "")}</div>
+              </div>
+              <div class="topline">
+                <div>
+                  <div class="sum ${Number(entry.amount) < 0 ? "minus" : "plus"}">${fmtMoney(entry.amount)}</div>
+                  ${entry.comment ? `<div class="notice" style="margin-top:6px">Комментарий: ${escapeHtml(entry.comment)}</div>` : ``}
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap">
+                  <button class="btn green" type="button" onclick="restoreEntrySafe('${entry.id}')">Вернуть</button>
+                  <button class="btn red" type="button" onclick="hardDeleteEntrySafe('${entry.id}')">Удалить навсегда</button>
+                </div>
+              </div>
+            </div>
+          `).join("") : `<div class="muted">Корзина пустая.</div>`}
+        </div>
+      ` : ``}
+
+      <div style="height:18px"></div>
+      <div class="section-title">Архив операций</div>
+      <div class="archive-list">
+        ${entries.length ? entries.map(entry => `
+          <div class="archive-item">
+            <div class="topline">
+              <div class="muted">${fmtDT(entry.timestamp)}</div>
+              <div class="muted">${escapeHtml(entry.byName || "")}</div>
+            </div>
+            <div class="topline">
+              <div>
+                <div class="sum ${Number(entry.amount) < 0 ? "minus" : "plus"}">${fmtMoney(entry.amount)}</div>
+                ${entry.comment ? `<div class="notice" style="margin-top:6px">Комментарий: ${escapeHtml(entry.comment)}</div>` : ``}
+              </div>
+              <button class="btn red" type="button" onclick="deleteEntrySafe('${entry.id}')">В корзину</button>
+            </div>
+          </div>
+        `).join("") : `<div class="muted">Пока записей нет.</div>`}
+      </div>
+    </div>
+  `;
+}
+
+
+function renderBranches(){
+  if(!isOwner()){
+    document.getElementById("content").innerHTML = `<div class="card glass"><div class="muted">Раздел «Филиалы» доступен только владельцу.</div></div>`;
+    return;
+  }
+
+  const active = activePointsForCurrentPlan();
+  const activeIds = new Set(active.map(p => p.id));
+  const totalManagers = state.points.reduce((sum, p) => sum + (p.managers?.length || 0), 0);
+  const totalCalcs = state.points.reduce((sum, p) => sum + (p.calculators?.length || 0), 0);
+
+  document.getElementById("content").innerHTML = `
+    <div class="card glass">
+      <div class="section-title">Филиалы</div>
+
+      <div class="mini-grid">
+        <div class="mini"><div class="label">Всего филиалов</div><div class="value">${state.points.length}</div></div>
+        <div class="mini"><div class="label">Активных сейчас</div><div class="value">${active.length}</div></div>
+        <div class="mini"><div class="label">Всего калькуляторов / менеджеров</div><div class="value">${totalCalcs}/${totalManagers}</div></div>
+      </div>
+
+      <div class="banner">
+        <h3>Все филиалы в одном месте</h3>
+        <div class="notice" style="margin-top:8px">Здесь видно каждый филиал, его статус, количество калькуляторов, количество менеджеров и общий итог по филиалу.</div>
+      </div>
+
+      <div class="btn-row2" style="margin-bottom:16px">
+        <button class="btn full green" onclick="openBranchModal()">Добавить филиал</button>
+        <button class="btn full dark" onclick="showPage('dashboard', document.querySelector('#menuOwner button'))">Перейти к калькуляторам</button>
+      </div>
+
+      <div class="report-list">
+        ${state.points.length ? state.points.map(point => {
+          const pointManagers = point.managers || [];
+          const pointCalcs = point.calculators || [];
+          const frozen = !activeIds.has(point.id);
+          const managerNames = pointManagers.length
+            ? pointManagers.map(m => `${escapeHtml(m.name)}${m.calcId ? ` → ${escapeHtml(pointCalcs.find(c => c.id === m.calcId)?.name || 'калькулятор')}` : ''}`).join('<br>')
+            : 'Нет менеджеров';
+          return `
+            <div class="report-item">
+              <div class="topline">
+                <strong>${escapeHtml(point.name)}</strong>
+                <span class="pill" style="padding:8px 12px">${frozen ? 'Заморожен' : 'Активен'}</span>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 6px">
+                <button class="btn blue" type="button" onclick="openBranchFromBranches('${point.id}')">Открыть</button>
+                <button class="btn red" type="button" onclick="deletePoint('${point.id}')">Удалить</button>
+              </div>
+              <div class="mini-grid" style="margin:12px 0">
+                <div class="mini"><div class="label">Калькуляторов</div><div class="value">${pointCalcs.length}</div></div>
+                <div class="mini"><div class="label">Менеджеров</div><div class="value">${pointManagers.length}</div></div>
+                <div class="mini"><div class="label">Итог филиала</div><div class="value">${fmtMoney(pointTotal(point))}</div></div>
+              </div>
+              <div class="notice">Назначения менеджеров:<br>${managerNames}</div>
+            </div>
+          `;
+        }).join('') : `<div class="muted">Филиалов пока нет.</div>`}
+      </div>
+    </div>
+  `;
+}
+
+function renderReports(){
+  if(!isOwner()){
+    document.getElementById("content").innerHTML = `<div class="card glass"><div class="muted">Отчёты доступны только владельцу.</div></div>`;
+    return;
+  }
+
+  const allActive = activePointsForCurrentPlan();
+  const selectedPoint = document.getElementById("reportPoint")?.value || "all";
+  const period = document.getElementById("reportPeriod")?.value || "7";
+  const now = Date.now();
+  const from = now - Number(period) * 24 * 60 * 60 * 1000;
+  const points = selectedPoint === "all" ? allActive : allActive.filter(p => p.id === selectedPoint);
+
+  let income = 0, expense = 0, operations = 0;
+  const byPoint = [];
+  const byManager = {};
+
+  points.forEach(p => {
+    let sum = 0, count = 0;
+    p.calculators.forEach(c => {
+      activeEntries(c).forEach(e => {
+        if(e.timestamp >= from && e.timestamp <= now){
+          const amount = Number(e.amount || 0);
+          count++;
+          sum += amount;
+          operations++;
+          if(amount >= 0) income += amount; else expense += Math.abs(amount);
+          const name = e.byName || "Без имени";
+          byManager[name] = (byManager[name] || 0) + amount;
+        }
+      });
+    });
+    byPoint.push({ name:p.name, sum, count });
+  });
+
+  const managerRows = Object.entries(byManager).sort((a,b)=>Math.abs(b[1]) - Math.abs(a[1]));
+
+  document.getElementById("content").innerHTML = `
+    <div class="card glass">
+      <div class="section-title">Отчёты владельца</div>
+      <div class="btn-row2" style="margin-bottom:14px">
+        <div class="field" style="margin:0">
+          <label>Точка</label>
+          <select id="reportPoint" onchange="render()">
+            <option value="all">Все активные точки</option>
+            ${allActive.map(p => `<option value="${p.id}" ${selectedPoint === p.id ? "selected" : ""}>${escapeHtml(p.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label>Период</label>
+          <select id="reportPeriod" onchange="render()">
+            <option value="1" ${period==="1"?"selected":""}>1 день</option>
+            <option value="7" ${period==="7"?"selected":""}>7 дней</option>
+            <option value="30" ${period==="30"?"selected":""}>30 дней</option>
+            <option value="365" ${period==="365"?"selected":""}>365 дней</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini"><div class="label">Внесено</div><div class="value">${fmtMoney(income)}</div></div>
+        <div class="mini"><div class="label">Изъято</div><div class="value">${fmtMoney(expense)}</div></div>
+        <div class="mini"><div class="label">Итог</div><div class="value">${fmtMoney(income - expense)}</div></div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini"><div class="label">Операций</div><div class="value">${operations}</div></div>
+        <div class="mini"><div class="label">Точек в отчёте</div><div class="value">${points.length}</div></div>
+        <div class="mini"><div class="label">Период</div><div class="value">${period} дн.</div></div>
+      </div>
+
+      <div class="section-title">По точкам</div>
+      <div class="report-list">
+        ${byPoint.length ? byPoint.map(r => `
+          <div class="report-item">
+            <div class="topline"><strong>${escapeHtml(r.name)}</strong><span class="muted">Операций: ${r.count}</span></div>
+            <div class="sum ${r.sum < 0 ? "minus":"plus"}">${fmtMoney(r.sum)}</div>
+          </div>
+        `).join("") : `<div class="muted">Нет данных за период.</div>`}
+      </div>
+
+      <div style="height:18px"></div>
+      <div class="section-title">По менеджерам</div>
+      <div class="report-list">
+        ${managerRows.length ? managerRows.map(([name, sum]) => `
+          <div class="report-item">
+            <div class="topline"><strong>${escapeHtml(name)}</strong><span class="muted">За период</span></div>
+            <div class="sum ${sum < 0 ? "minus":"plus"}">${fmtMoney(sum)}</div>
+          </div>
+        `).join("") : `<div class="muted">Нет данных по менеджерам.</div>`}
+      </div>
+    </div>
+  `;
+}
+
+function renderLogs(){
+  if(!isOwner()){
+    document.getElementById("content").innerHTML = `<div class="card glass"><div class="muted">Журнал действий доступен только владельцу.</div></div>`;
+    return;
+  }
+  if(state.plan !== "pro"){
+    document.getElementById("content").innerHTML = `
+      <div class="card glass">
+        <div class="banner">
+          <h3>Журнал действий — функция Pro</h3>
+          <div class="notice" style="margin-top:8px">На бесплатном тарифе владелец не видит, что именно удалил или добавил менеджер.</div>
+          <div class="notice" style="margin-top:8px">Pro даёт: журнал действий, отчёты по менеджерам, больше точек и больше менеджеров.</div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  document.getElementById("content").innerHTML = `
+    <div class="card glass">
+      <div class="section-title">Журнал действий</div>
+      <div class="log-list">
+        ${state.logs.length ? state.logs.map(log => {
+          const point = state.points.find(p => p.id === log.pointId);
+          return `
+            <div class="log-item">
+              <div class="topline">
+                <strong>${escapeHtml(log.actorName)}</strong>
+                <span class="muted">${fmtDT(log.timestamp)}</span>
+              </div>
+              <div class="notice">Роль: ${log.role === "owner" ? "владелец" : "менеджер"}${point ? ` · Точка: ${escapeHtml(point.name)}` : ""}</div>
+              <div style="margin-top:8px">${escapeHtml(log.action)}</div>
+            </div>
+          `;
+        }).join("") : `<div class="muted">Журнал пуст.</div>`}
+      </div>
+    </div>
+  `;
+}
+
+function renderSubscription(){
+  if(!isOwner()){
+    document.getElementById("content").innerHTML = `<div class="card glass"><div class="muted">Подпиской управляет только владелец.</div></div>`;
+    return;
+  }
+  document.getElementById("content").innerHTML = `
+    <div class="card glass">
+      <div class="section-title">Подписка</div>
+      <div class="mini-grid">
+        <div class="mini"><div class="label">Текущий тариф</div><div class="value">${state.plan.toUpperCase()}</div></div>
+        <div class="mini"><div class="label">Филиалов на Free</div><div class="value">${state.limits.freePoints}</div></div>
+        <div class="mini"><div class="label">Калькуляторов / менеджеров на Free</div><div class="value">${state.limits.freeCalcsPerPoint}/${state.limits.freeManagersPerPoint}</div></div>
+      </div>
+      <div class="banner">
+        <h3>После окончания подписки ничего не удаляется</h3>
+        <div class="notice" style="margin-top:8px">Лишние филиалы, калькуляторы и менеджеры просто замораживаются. Менеджер из замороженного аккаунта войти не сможет.</div>
+      </div>
+      <div class="btn-row2" style="margin-top:16px">
+        <button class="btn green" onclick="openSubscriptionModal()">Включить подписку</button>
+        <button class="btn orange" onclick="setPlan('free')">Вернуть Free</button>
+      </div>
+      <div style="height:16px"></div>
+      <div class="section-title">Что будет активно на Free</div>
+      <div class="checkbox-list">
+        ${state.points.length ? state.points.map(p => `<label class="checkbox-item"><input type="checkbox" ${p.activeOnFree ? 'checked' : ''} onchange="togglePointFree('${p.id}', this.checked)"><span>${escapeHtml(p.name)}</span></label>`).join('') : `<div class="muted">Филиалов пока нет.</div>`}
+      </div>
+    </div>`;
+}
+
+function renderManagerHelp(){
+  const point = state.points.find(p => p.id === session.pointId);
+  const calcCount = point ? point.calculators.length : 0;
+  const managerCount = point ? point.managers.length : 0;
+  document.getElementById("content").innerHTML = `
+    <div class="card glass">
+      <div class="section-title">Что доступно менеджеру</div>
+      <div class="mini-grid">
+        <div class="mini"><div class="label">Моя точка</div><div class="value">${point ? escapeHtml(point.name) : "—"}</div></div>
+        <div class="mini"><div class="label">Калькуляторов</div><div class="value">${calcCount}</div></div>
+        <div class="mini"><div class="label">Менеджеров в точке</div><div class="value">${managerCount}</div></div>
+      </div>
+
+      <div class="banner">
+        <h3>Права менеджера</h3>
+        <div class="notice" style="margin-top:8px">
+          Менеджер видит только свой филиал, работает только с назначенным ему калькулятором, добавляет записи, отправляет записи в корзину и может восстанавливать их. Менеджер не меняет тариф, не видит чужие филиалы, не создаёт филиалы и не назначает менеджеров.
+        </div>
+      </div>
+
+      <div style="height:18px"></div>
+      <div class="section-title">Как работать быстрее</div>
+      <div class="report-list">
+        <div class="report-item"><strong>Enter</strong><div class="notice" style="margin-top:8px">Сохраняет запись из поля суммы или комментария.</div></div>
+        <div class="report-item"><strong>Быстрые суммы</strong><div class="notice" style="margin-top:8px">Кнопки +5 000, +10 000 и +20 000 сразу подставляют сумму.</div></div>
+        <div class="report-item"><strong>Корзина</strong><div class="notice" style="margin-top:8px">Удалённые записи сначала попадают в корзину, а не исчезают сразу.</div></div>
+      </div>
+    </div>
+  `;
+}
+
+function render(){
+  if(isOwner() && state.plan !== "pro" && (currentPage === "reports" || currentPage === "logs")) currentPage = "dashboard";
+  renderTop();
+  if(currentPage === "dashboard") renderDashboard();
+  if(currentPage === "branches") renderBranches();
+  if(currentPage === "reports") renderReports();
+  if(currentPage === "logs") renderLogs();
+  if(currentPage === "subscription") renderSubscription();
+  if(currentPage === "manager_help") renderManagerHelp();
+  populateManagerSelect();
+}
+
+function closeModal(){
+  currentModal = null;
+  document.getElementById("modalRoot").innerHTML = "";
+}
+function openModal(title, body){
+  currentModal = title;
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="modal-overlay" onclick="if(event.target===this) closeModal()">
+      <div class="modal-box glass">
+        <div class="modal-head"><h2>${title}</h2><button class="modal-close" onclick="closeModal()">×</button></div>
+        ${body}
+      </div>
+    </div>`;
+}
+function openBranchModal(){
+  if(state.plan !== "pro") return openSubscriptionModal('Добавление филиалов доступно только по подписке.');
+  openModal('Добавить филиал', `
+    <div class="field"><label>Название филиала</label><input id="modalBranchName" type="text" placeholder="Например: Город"></div>
+    <div class="field"><label>Первый калькулятор</label><input id="modalBranchCalc" type="text" placeholder="Например: Касса"></div>
+    <div class="field"><label>Первый менеджер</label><input id="modalBranchManager" type="text" placeholder="Например: Айжан"></div>
+    <div class="field"><label>Пароль менеджера</label><input id="modalBranchPassword" type="password" placeholder="Например: 1234"></div>
+    <button class="btn full green" onclick="createBranchFromModal()">Создать филиал</button>`);
+}
+function openCalcModal(){
+  if(state.plan !== "pro") return openSubscriptionModal('Добавление калькуляторов доступно только по подписке.');
+  openModal('Добавить калькулятор', `
+    <div class="field"><label>Название калькулятора</label><input id="modalCalcName" type="text" placeholder="Например: Основной"></div>
+    <button class="btn full blue" onclick="addCalculator()">Создать калькулятор</button>`);
+}
+function openManagerModal(){
+  const point = getSelectedPoint();
+  if(state.plan !== "pro") return openSubscriptionModal('Добавление менеджеров доступно только по подписке.');
+  if(!point) return;
+  openModal('Добавить менеджера', `
+    <div class="field"><label>Имя менеджера</label><input id="newManagerName" type="text" placeholder="Например: Айжан"></div>
+    <div class="field"><label>Пароль</label><input id="newManagerPassword" type="password" placeholder="Например: 1234"></div>
+    <div class="field"><label>Привязать к калькулятору</label><select id="newManagerCalcId">${point.calculators.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}</select></div>
+    <button class="btn full orange" onclick="addManager()">Создать менеджера</button>`);
+}
+function openSubscriptionModal(reason=''){
+  openModal('Подписка PointFlow Pro', `
+    ${reason ? `<div class="banner"><div class="notice">${escapeHtml(reason)}</div></div>` : ''}
+    <div class="pro-list">
+      <div class="pro-item"><strong>Больше филиалов</strong><div class="notice" style="margin-top:6px">Можно создавать новые филиалы без заморозки.</div></div>
+      <div class="pro-item"><strong>Больше калькуляторов и менеджеров</strong><div class="notice" style="margin-top:6px">Привязка менеджера к нужному калькулятору.</div></div>
+      <div class="pro-item"><strong>Отчёты и журнал действий</strong><div class="notice" style="margin-top:6px">На Free эти разделы вообще скрыты.</div></div>
+    </div>
+    <button class="btn full green" onclick="activateSubscriptionDemo()">Подключить подписку</button>
+    <div class="notice" style="margin-top:10px">Позже сюда можно будет добавить данные карты и списание оплаты.</div>`);
+}
+function activateSubscriptionDemo(){
+  setPlan('pro');
+  closeModal();
+}
+function createBranchFromModal(){
+  if(!isOwner()) return;
+  const name = document.getElementById('modalBranchName')?.value.trim();
+  const calcName = document.getElementById('modalBranchCalc')?.value.trim();
+  const managerName = document.getElementById('modalBranchManager')?.value.trim();
+  const password = document.getElementById('modalBranchPassword')?.value.trim() || DEFAULT_MANAGER_PASSWORD;
+  if(!name) return alert('Введи название филиала');
+  if(!calcName) return alert('Введи название калькулятора');
+  const calcId = id();
+  const branch = { id:id(), name, activeOnFree:false, calculators:[{id:calcId,name:calcName,entries:[],activeOnFree:false}], managers:[] };
+  if(managerName) branch.managers.push({id:id(), name:managerName, password, calcId, activeOnFree:false});
+  state.points.push(branch);
+  syncPlanAccess();
+  saveState();
+  logAction(`создал филиал "${name}"`);
+  closeModal();
+  selectedPointId = branch.id;
+  selectedCalcId = calcId;
+  render();
+}
+function selectPoint(pointId){
+  selectedPointId = pointId;
+  selectedCalcId = null;
+  trashOpen = false;
+  render();
+}
+function selectCalc(calcId){
+  selectedCalcId = calcId;
+  trashOpen = false;
+  render();
+}
+function openBranchFromBranches(pointId){
+  selectedPointId = pointId;
+  selectedCalcId = null;
+  trashOpen = false;
+  currentPage = 'dashboard';
+  const firstOwnerBtn = document.querySelector('#menuOwner button');
+  document.querySelectorAll(".menu button").forEach(b => b.classList.remove("active"));
+  if(firstOwnerBtn) firstOwnerBtn.classList.add("active");
+  render();
+}
+function deleteEntrySafe(entryId){
+  try{ deleteEntry(entryId); }catch(e){ alert("Не удалось переместить в корзину"); console.error(e); }
+}
+function restoreEntrySafe(entryId){
+  try{ restoreEntry(entryId); }catch(e){ alert("Не удалось восстановить запись"); console.error(e); }
+}
+function hardDeleteEntrySafe(entryId){
+  try{ hardDeleteEntry(entryId); }catch(e){ alert("Не удалось удалить запись"); console.error(e); }
+}
+function addPoint(){
+  openBranchModal();
+}
+function deletePoint(pointId){
+  if(!isOwner()) return;
+  const point = state.points.find(p => p.id === pointId);
+  if(!point) return;
+  if(!confirm(`Удалить точку "${point.name}"?`)) return;
+  state.points = state.points.filter(p => p.id !== pointId);
+  state.logs = state.logs.filter(l => l.pointId !== pointId);
+  saveState();
+  logAction(`удалил точку "${point.name}"`);
+  render();
+}
+function requirePro(message){
+  alert("🔒 Доступно на Pro\n" + message + "\n\nPro даёт: больше точек, больше менеджеров, журнал действий и расширенные отчёты.");
+}
+function addCalculator(){
+  const point = getSelectedPoint();
+  if(!point) return;
+  const name = document.getElementById("modalCalcName")?.value.trim() || document.getElementById("newCalcName")?.value.trim();
+  if(!name) return alert("Введи название калькулятора");
+  if(!isOwner()) return;
+  if(state.plan !== "pro") return openSubscriptionModal('Добавление калькуляторов доступно только по подписке.');
+  point.calculators.push({id:id(), name, entries:[], activeOnFree:false});
+  syncPlanAccess();
+  saveState();
+  logAction(`создал калькулятор "${name}"`);
+  closeModal();
+  render();
+}
+function deleteCalculator(calcId){
+  if(!isOwner()) return;
+  const point = getSelectedPoint();
+  const calc = point?.calculators.find(c => c.id === calcId);
+  if(!calc) return;
+  if(!confirm(`Удалить калькулятор "${calc.name}"?`)) return;
+  point.calculators = point.calculators.filter(c => c.id !== calcId);
+  saveState();
+  logAction(`удалил калькулятор "${calc.name}"`);
+  render();
+}
+function addManager(){
+  if(!isOwner()) return;
+  const point = getSelectedPoint();
+  if(!point) return;
+  const name = document.getElementById("newManagerName")?.value.trim();
+  const password = document.getElementById("newManagerPassword")?.value.trim() || DEFAULT_MANAGER_PASSWORD;
+  const calcId = document.getElementById("newManagerCalcId")?.value || point.calculators[0]?.id || null;
+  if(!name) return alert("Введи имя менеджера");
+  if(!calcId) return alert("Сначала создай калькулятор");
+  if(state.plan !== "pro") return openSubscriptionModal('Добавление менеджеров доступно только по подписке.');
+  point.managers.push({id:id(), name, password, calcId, activeOnFree:false});
+  syncPlanAccess();
+  saveState();
+  logAction(`добавил менеджера "${name}"`);
+  closeModal();
+  render();
+}
+function deleteManager(managerId){
+  if(!isOwner()) return;
+  const point = getSelectedPoint();
+  const m = point?.managers.find(x => x.id === managerId);
+  if(!m) return;
+  if(!confirm(`Удалить менеджера "${m.name}"?`)) return;
+  point.managers = point.managers.filter(x => x.id !== managerId);
+  saveState();
+  logAction(`удалил менеджера "${m.name}"`);
+  render();
+}
+function toggleSign(){
+  const calc = getSelectedCalc();
+  if(!calc) return;
+  signs[calc.id] = (signs[calc.id] || 1) === 1 ? -1 : 1;
+  render();
+}
+function bindMoneyInputs(){
+  const money = document.getElementById("moneyInput");
+  if(money){
+    money.addEventListener("input", ()=> money.value = normalizeNumberString(money.value));
+    money.addEventListener("keydown", e => { if(e.key === "Enter") addEntry(); });
+  }
+  const comment = document.getElementById("commentInput");
+  if(comment){
+    comment.addEventListener("keydown", e => { if(e.key === "Enter") addEntry(); });
+  }
+}
+function bindFastInputs(){
+  const pointInput = document.getElementById("newPointName");
+  if(pointInput){
+    pointInput.addEventListener("keydown", e => { if(e.key === "Enter") addPoint(); });
+  }
+  const calcInput = document.getElementById("newCalcName");
+  if(calcInput){
+    calcInput.addEventListener("keydown", e => { if(e.key === "Enter") addCalculator(); });
+  }
+  const managerInput = document.getElementById("newManagerName");
+  if(managerInput){
+    managerInput.addEventListener("keydown", e => { if(e.key === "Enter") addManager(); });
+  }
+  const managerPasswordInput = document.getElementById("newManagerPassword");
+  if(managerPasswordInput){
+    managerPasswordInput.addEventListener("keydown", e => { if(e.key === "Enter") addManager(); });
+  }
+}
+function focusMoneyInput(){
+  setTimeout(() => {
+    const money = document.getElementById("moneyInput");
+    if(money) money.focus();
+  }, 0);
+}
+function setQuick(v){
+  const money = document.getElementById("moneyInput");
+  if(money){
+    money.value = v;
+    money.focus();
+  }
+}
+function addEntry(){
+  const point = getSelectedPoint();
+  const calc = getSelectedCalc();
+  if(!point || !calc) return;
+  const money = document.getElementById("moneyInput");
+  const comment = document.getElementById("commentInput");
+  const amount = Number(normalizeNumberString(money.value) || 0);
+  if(!amount) return alert("Введи сумму");
+  const finalAmount = amount * (signs[calc.id] || 1);
+  calc.entries.unshift({
+    id:id(),
+    amount: finalAmount,
+    comment: comment.value.trim(),
+    timestamp: Date.now(),
+    byRole: session.role,
+    byName: actorName(),
+    deleted: false
+  });
+  saveState();
+  logAction(`добавил запись ${finalAmount >= 0 ? "+" : ""}${finalAmount} в "${calc.name}"`);
+  render();
+}
+function deleteEntry(entryId){
+  const calc = getSelectedCalc();
+  if(!calc) return;
+  const entry = calc.entries.find(e => e.id === entryId);
+  if(!entry) return;
+  if(!confirm("Переместить запись в корзину?")) return;
+  entry.deleted = true;
+  entry.deletedAt = Date.now();
+  saveState();
+  logAction(`переместил запись ${entry.amount} в корзину из "${calc.name}"`);
+  render();
+}
+function restoreEntry(entryId){
+  const calc = getSelectedCalc();
+  if(!calc) return;
+  const entry = calc.entries.find(e => e.id === entryId);
+  if(!entry) return;
+  entry.deleted = false;
+  delete entry.deletedAt;
+  saveState();
+  logAction(`восстановил запись ${entry.amount} из корзины в "${calc.name}"`);
+  render();
+}
+function hardDeleteEntry(entryId){
+  const calc = getSelectedCalc();
+  if(!calc) return;
+  const entry = calc.entries.find(e => e.id === entryId);
+  if(!entry) return;
+  if(!confirm("Удалить запись навсегда?")) return;
+  calc.entries = calc.entries.filter(e => e.id !== entryId);
+  saveState();
+  logAction(`удалил запись ${entry.amount} навсегда из "${calc.name}"`);
+  render();
+}
+function clearArchive(){
+  const calc = getSelectedCalc();
+  if(!calc) return;
+  const phrase = prompt(`Чтобы очистить архив калькулятора "${calc.name}", введи слово УДАЛИТЬ`);
+  if(phrase !== "УДАЛИТЬ") return;
+  activeEntries(calc).forEach(e => {
+    e.deleted = true;
+    e.deletedAt = Date.now();
+  });
+  saveState();
+  logAction(`очистил архив калькулятора "${calc.name}" в корзину`);
+  render();
+}
+function clearEntryInputs(){
+  const money = document.getElementById("moneyInput");
+  const comment = document.getElementById("commentInput");
+  if(money) money.value = "";
+  if(comment) comment.value = "";
+  focusMoneyInput();
+}
+function toggleTrash(){
+  trashOpen = !trashOpen;
+  render();
+}
+function setPlan(plan){
+  state.plan = plan;
+  syncPlanAccess();
+  saveState();
+  logAction(`сменил тариф на ${plan.toUpperCase()}`);
+  if(plan === 'free' && session.role === 'manager'){
+    const found = getManagerRecord(session.managerId);
+    if(!found || !managerCanUse(found.manager, found.point)) logoutDemo();
+  }
+  render();
+}
+function togglePointFree(pointId, checked){
+  const point = state.points.find(p => p.id === pointId);
+  if(!point) return;
+  if(checked){
+    const count = state.points.filter(p => p.activeOnFree).length;
+    if(count >= state.limits.freePoints) return alert(`На Free можно держать активным только ${state.limits.freePoints} филиал.`);
+  }
+  point.activeOnFree = checked;
+  saveState();
+  render();
+}
+
+function restoreSavedSession(){
+  if(!session || !session.role) return;
+  if(session.role === "owner"){
+    state.owner.name = session.name || state.owner.name;
+    document.getElementById("authScreen").classList.add("hidden");
+    document.getElementById("appScreen").classList.remove("hidden");
+    render();
+    return;
+  }
+  const found = getManagerRecord(session.managerId);
+  if(!found || found.point.id !== session.pointId || !managerCanUse(found.manager, found.point)){
+    clearSession();
+    session = { role:null, name:"", managerId:null, pointId:null };
+    return;
+  }
+  session.name = found.manager.name;
+  document.getElementById("authScreen").classList.add("hidden");
+  document.getElementById("appScreen").classList.remove("hidden");
+  render();
+}
+syncPlanAccess();
+updateLoginRoleUI();
+restoreSavedSession();
+</script>
+</body>
+</html>
